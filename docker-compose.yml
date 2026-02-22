@@ -1,0 +1,29 @@
+services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./accounts.json:/app/accounts.json
+      - ../demo/nexos_accounts.json:/data/nexos_accounts.json
+    environment:
+      - API_KEYS=${API_KEYS:-}
+      - AUTH_ENABLED=${AUTH_ENABLED:-true}
+      - NODE_ENV=production
+      - ACCOUNTS_SOURCE=/data/nexos_accounts.json
+      - MIN_ACTIVE_ACCOUNTS=3
+      - HEALTH_CHECK_INTERVAL=1800000
+      - AUTO_REGISTER_INTERVAL=3600000
+    restart: unless-stopped
+
+  registrar:
+    build: ./registrar
+    volumes:
+      - ../demo/nexos_accounts.json:/data/nexos_accounts.json
+    environment:
+      - REGISTER_COUNT=${REGISTER_COUNT:-5}
+      - USE_PROXY=${USE_PROXY:-true}
+      - LOCAL_PROXY=${LOCAL_PROXY:-http://host.docker.internal:7897}
+      - OUTPUT_FILE=/data/nexos_accounts.json
+    profiles:
+      - register
