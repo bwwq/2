@@ -14,10 +14,28 @@ services:
       - MIN_ACTIVE_ACCOUNTS=3
       - HEALTH_CHECK_INTERVAL=1800000
       - AUTO_REGISTER_INTERVAL=3600000
+      - REFRESHER_URL=http://refresher:5000
+    depends_on:
+      refresher:
+        condition: service_healthy
+    restart: unless-stopped
+
+  refresher:
+    build: ./registrar
+    environment:
+      - USE_PROXY=${USE_PROXY:-true}
+      - LOCAL_PROXY=${LOCAL_PROXY:-http://host.docker.internal:7897}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
   registrar:
     build: ./registrar
+    command: ["sh", "-c", "Xvfb :99 -screen 0 1280x720x24 & python register.py"]
     volumes:
       - ../demo/nexos_accounts.json:/data/nexos_accounts.json
     environment:
